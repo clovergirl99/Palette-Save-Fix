@@ -1,0 +1,18 @@
+# Theme and mini picker UX
+
+Theme has two persistent section controls: Appearance and Projects. Quick looks moved to the inline Library workspace in the subsequent library UX batch. Appearance exposes Colors, Backdrop, and Typography as independently enabled layers. Enabling a layer focuses its editor; click the enabled row to switch or collapse the editor without modifying saved state. The native palette preview reads current host CSS variables, not an independent transform simulation. The existing Boost store and runtime remain authoritative. Quick looks retains its target and pack browsing, recipe palette, and existing apply/edit actions. Projects uses a full-width list with existing select, rename, duplicate, and delete actions. Backups and native handoff remain in Code.
+
+The mini picker keeps its existing body portal, drag handles, scale isolation, one-shot picking, guides, and semantic Zap. The collapsed launcher uses the Palette glyph; expanding exposes tools first and shows a selected target only when available. Zap and Code commands identify scopes by their human-readable labels; exact selectors are available in a disclosure. Temporary/nonpersistent scopes cannot be zapped. The Appearance shortcut always opens the floating editor on Appearance, regardless of the last Theme section. Custom CSS insertion explicitly opens its disclosure and focuses the editor. A same-value Boost color guard prevents a second change event during removal of the focused input from causing a reentrant render.
+
+## Verification
+
+Real bundled frontend in Chromium with mocked Spindle host: independent layer toggles, color persistence, wallpaper treatment and settled blur persistence, section navigation, duplication, reset, selected target and semantic Zap, selector disclosure, Code insertion and focus, floating appearance shortcut, collapse, and viewport geometry at 320/390/1050px. Previous Code audit regression: mobile state navigation, same override and packet IDs, unmounted target edit, and narrow viewport geometry. No page errors in final runs. Source-only TypeScript check against the prior baseline reports no new diagnostics; host type declarations and Bun dependencies are missing. Added/updated Bun lifecycle tests require the regular development environment. The actual host's native palette transform, wallpaper rendering, and drag/scale integration have not been live-tested.
+
+Bun/esbuild unavailable in this environment. Frontend bundle generated from the matching TypeScript graph via the existing fallback ES2022 process; backend is unchanged. Run `bun run verify` before release. No schema, dependency, version, or host API changes.
+
+## Live smoke check
+
+1. Open Theme / Appearance. Turn on Typography alone, then Colors and Backdrop. Switch among editors without changing their enabled state. Adjust color and wallpaper blur and verify the native appearance updates after settling.
+2. Switch Library / Projects / Appearance; check saved recipes and project duplication. Confirm all layer settings are preserved. Reset only in a disposable theme.
+3. Expand the mini picker, pick an actual host element, open Zap and inspect Selectors. Zap a disposable target and confirm its Visibility packet in Design and Code audit. Try the Code command on a different target; verify the floating Custom CSS editor receives focus. Open Appearance directly from the widget after visiting Projects.
+4. Repeat on mobile with host UI scale and floating density varied. Drag the launcher clear of content as desired. Check the widget's right-click/long-press hide path and restore control. No actual native host test was performed in the mock environment.

@@ -1,0 +1,14 @@
+{
+  "version": "2.0.1",
+  "name": "Palette Save Fix",
+  "identifier": "palette_save_fix",
+  "author": "kittyafterdark; save compatibility fixes for clovergirl99",
+  "description": "Separate Palette editor with chunked large-collection saves, verified file replacement, recovery backup and visible save status. Imports Palette full-theme backups.",
+  "permissions": [
+    "app_manipulation",
+    "ui_panels"
+  ],
+  "entry_backend": "dist/backend.js",
+  "entry_frontend": "dist/frontend.js",
+  "minimum_lumiverse_version": "1.3.0"
+}
