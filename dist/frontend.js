@@ -33359,9 +33359,9 @@ async function setupPalette(ctx) {
   const removeGuideJumpNavigation = installGuideJumpNavigation();
   const tab = ctx.ui.registerDrawerTab({
     id: "studio",
-    title: "Palette Save Fix",
-    shortName: "Palette Fix",
-    headerTitle: "Palette Save Fix",
+    title: "Palette",
+    shortName: "Palette",
+    headerTitle: "Palette",
     description: "Build, remix, and reuse visual styles across Lumiverse.",
     keywords: ["palette", "theme", "visual", "css", "design", "picker", "styles", "components"],
     iconSvg: ICON,

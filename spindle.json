@@ -1,6 +1,6 @@
 {
-  "version": "2.0.1",
-  "name": "Palette Save Fix",
+  "version": "2.0.2",
+  "name": "Palette",
   "identifier": "palette_save_fix",
   "author": "kittyafterdark; save compatibility fixes for clovergirl99",
   "description": "Separate Palette editor with chunked large-collection saves, verified file replacement, recovery backup and visible save status. Imports Palette full-theme backups.",
