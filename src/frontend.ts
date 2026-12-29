@@ -9,6 +9,7 @@ import { THEME_STUDIO_CSS } from './ui/styles'
 import { THEME_STUDIO_GUIDE } from './ui/guide'
 import { ThemeRuntimeBridge } from './nativeBridge/theme-runtime'
 import { ImageSourceRuntime } from './preview/image-source-runtime'
+import { isMobileClient } from './utils/mobile-client'
 
 const GUIDE_JUMP_TARGETS: Record<string, string> = {
   'palette-guide-start': 'Start here',
@@ -53,6 +54,8 @@ const ICON = `
 </svg>`
 
 export async function setup(ctx: SpindleFrontendContext): Promise<() => Promise<void>> {
+  // Do not register UI, read projects, or apply previews/Boost on desktop.
+  if (!isMobileClient(ctx)) return async () => {}
   const unbindUuid = bindFrontendUuid(ctx)
   try {
     const teardown = await setupPalette(ctx)

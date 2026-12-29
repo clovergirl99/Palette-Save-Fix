@@ -33296,6 +33296,16 @@ var ImageSourceRuntime = class {
   }
 };
 
+// src/utils/mobile-client.ts
+function isMobileClient(ctx, device = globalThis.navigator) {
+  try {
+    if (ctx.client?.getInfo) return ctx.client.getInfo().isMobile;
+  } catch {
+  }
+  if (!device) return false;
+  return /Android|iPhone|iPad|iPod/i.test(device.userAgent) || device.platform === "MacIntel" && device.maxTouchPoints > 1;
+}
+
 // src/frontend.ts
 var GUIDE_JUMP_TARGETS = {
   "palette-guide-start": "Start here",
@@ -33336,6 +33346,8 @@ var ICON = `
   </g>
 </svg>`;
 async function setup(ctx) {
+  if (!isMobileClient(ctx)) return async () => {
+  };
   const unbindUuid = bindFrontendUuid(ctx);
   try {
     const teardown = await setupPalette(ctx);
