@@ -1,5 +1,9 @@
 # Palette Save Fix
 
+## v2.0.6 — available on every device
+
+Removed the mobile-only startup restriction. Palette now starts in desktop and mobile browsers, including when accessing the same Lumiverse server through Tailscale or a LAN address. Existing project data and the extension identifier are preserved.
+
 A separate installation of [kittyafterdark's Palette](https://github.com/kittyafterdark/Palette), based on upstream commit `e89232a`, with a fix for large project collections failing to save. Original code, recipes, artwork notices and licensing remain included.
 
 ## Install and recover existing projects
