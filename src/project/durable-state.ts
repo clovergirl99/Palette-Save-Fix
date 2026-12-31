@@ -29,17 +29,15 @@ export async function loadDurableState(files: UserFiles, userId: string): Promis
 }
 /** Stage and verify new data; only a completed rename replaces the live collection. */
 export async function saveDurableState(files: UserFiles, userId: string, state: unknown): Promise<void> {
-  const raw = JSON.stringify(state)
+  const raw = JSON.stringify(state, null, 2)
   parse(raw)
   const stage = async (path: string, text: string) => {
     await files.write(path, text, userId)
     if (await files.read(path, userId) !== text) throw new Error('Palette save verification failed; previous projects were preserved')
   }
-
+  await stage(NEXT_PATH, raw)
   if (await files.exists(STATE_PATH, userId)) {
     const previous = await files.read(STATE_PATH, userId)
-    // A lost commit reply can cause a retry. Preserve the distinct backup.
-    if (previous === raw) return
     let valid = false
     try { parse(previous); valid = true } catch { /* Keep an existing good backup when the live file is damaged. */ }
     if (valid) {
@@ -47,6 +45,5 @@ export async function saveDurableState(files: UserFiles, userId: string, state: 
       await files.move(PREVIOUS_NEXT_PATH, PREVIOUS_PATH, userId)
     }
   }
-  await stage(NEXT_PATH, raw)
   await files.move(NEXT_PATH, STATE_PATH, userId)
 }

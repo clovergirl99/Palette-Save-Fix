@@ -2088,7 +2088,7 @@ function localUuid() {
 }
 
 // src/project/save-transfer.ts
-var SAVE_CHUNK_CHARS = 384 * 1024;
+var SAVE_CHUNK_CHARS = 64 * 1024;
 var DIRECT_SAVE_CHARS = 256 * 1024;
 var MAX_SAVE_CHARS = 16 * 1024 * 1024;
 
@@ -2099,8 +2099,6 @@ function isRecord(value) {
 function isBackendMessage(value) {
   return isRecord(value) && typeof value.type === "string" && value.type.startsWith("theme_studio:") && typeof value.requestId === "string";
 }
-var StorageTimeout = class extends Error {
-};
 var ProjectPersistence = class {
   constructor(ctx, onStatus) {
     this.ctx = ctx;
@@ -2115,7 +2113,6 @@ var ProjectPersistence = class {
       else request.resolve(payload.type === "theme_studio:state_loaded" ? payload.state : void 0);
     });
   }
-  failed = false;
   saveTimer = null;
   pendingState = null;
   inFlight = null;
@@ -2125,7 +2122,6 @@ var ProjectPersistence = class {
     return this.request({ type: "theme_studio:load_state" });
   }
   scheduleSave(state) {
-    if (!this.pendingState && !this.inFlight) this.onStatus?.("saving");
     this.pendingState = structuredClone(state);
     if (this.saveTimer) clearTimeout(this.saveTimer);
     this.saveTimer = setTimeout(() => {
@@ -2139,9 +2135,6 @@ var ProjectPersistence = class {
       this.saveTimer = null;
     }
     if (this.inFlight) return this.inFlight;
-    if (!this.pendingState) return;
-    if (this.failed) this.onStatus?.("saving");
-    this.failed = false;
     const work = this.drain();
     this.inFlight = work;
     try {
@@ -2154,18 +2147,12 @@ var ProjectPersistence = class {
     while (this.pendingState) {
       const state = this.pendingState;
       this.pendingState = null;
+      this.onStatus?.("saving");
       try {
-        try {
-          await this.save(state);
-        } catch (error) {
-          if (!(error instanceof StorageTimeout)) throw error;
-          if (this.pendingState) continue;
-          await this.save(state);
-        }
-        if (!this.pendingState) this.onStatus?.("saved");
+        await this.save(state);
+        this.onStatus?.("saved");
       } catch (error) {
         if (!this.pendingState) this.pendingState = state;
-        this.failed = true;
         this.onStatus?.("error", error instanceof Error ? error.message : String(error));
         throw error;
       }
@@ -2212,8 +2199,8 @@ var ProjectPersistence = class {
         const pending = this.pending.get(requestId);
         if (!pending) return;
         this.pending.delete(requestId);
-        pending.reject(new StorageTimeout("Palette storage request timed out during " + String(payload.type).replace("theme_studio:", "") + ". Check your connection and retry."));
-      }, payload.type === "theme_studio:save_state_commit" || payload.type === "theme_studio:load_state" ? 3e4 : 1e4);
+        pending.reject(new Error("Theme Studio storage request timed out"));
+      }, 1e4);
       this.pending.set(requestId, { resolve, reject, timer });
       try {
         this.ctx.sendToBackend({ ...payload, requestId });

@@ -33,10 +33,7 @@ function isBackendMessage(value: unknown): value is BackendMessage {
     && typeof value.requestId === 'string'
 }
 
-class StorageTimeout extends Error {}
-
 export class ProjectPersistence {
-  private failed = false
   private saveTimer: ReturnType<typeof setTimeout> | null = null
   private pendingState: ThemeStudioState | null = null
   private inFlight: Promise<void> | null = null
@@ -64,7 +61,6 @@ export class ProjectPersistence {
   }
 
   scheduleSave(state: ThemeStudioState): void {
-    if (!this.pendingState && !this.inFlight) this.onStatus?.('saving')
     this.pendingState = structuredClone(state)
     if (this.saveTimer) clearTimeout(this.saveTimer)
     this.saveTimer = setTimeout(() => {
@@ -79,9 +75,6 @@ export class ProjectPersistence {
       this.saveTimer = null
     }
     if (this.inFlight) return this.inFlight
-    if (!this.pendingState) return
-    if (this.failed) this.onStatus?.('saving')
-    this.failed = false
     const work = this.drain()
     this.inFlight = work
     try { await work } finally { if (this.inFlight === work) this.inFlight = null }
@@ -91,21 +84,10 @@ export class ProjectPersistence {
     while (this.pendingState) {
       const state = this.pendingState
       this.pendingState = null
-      try {
-        try {
-          await this.save(state)
-        } catch (error) {
-          // Restart with a fresh transfer ID. A lost acknowledgement may
-          // mean the worker already accepted the last chunk.
-          if (!(error instanceof StorageTimeout)) throw error
-          if (this.pendingState) continue
-          await this.save(state)
-        }
-        if (!this.pendingState) this.onStatus?.('saved')
-      }
+      this.onStatus?.('saving')
+      try { await this.save(state); this.onStatus?.('saved') }
       catch (error) {
         if (!this.pendingState) this.pendingState = state
-        this.failed = true
         this.onStatus?.('error', error instanceof Error ? error.message : String(error))
         throw error
       }
@@ -147,8 +129,8 @@ export class ProjectPersistence {
         const pending = this.pending.get(requestId)
         if (!pending) return
         this.pending.delete(requestId)
-        pending.reject(new StorageTimeout('Palette storage request timed out during ' + String(payload.type).replace('theme_studio:', '') + '. Check your connection and retry.'))
-      }, payload.type === 'theme_studio:save_state_commit' || payload.type === 'theme_studio:load_state' ? 30_000 : 10_000)
+        pending.reject(new Error('Theme Studio storage request timed out'))
+      }, 10_000)
       this.pending.set(requestId, { resolve, reject, timer })
       try { this.ctx.sendToBackend({ ...payload, requestId }) }
       catch (error) { clearTimeout(timer); this.pending.delete(requestId); reject(error instanceof Error ? error : new Error(String(error))) }
