@@ -1,5 +1,5 @@
 /** Keep each frontend message well below Lumiverse's 4 MiB backend-message cap. */
-export const SAVE_CHUNK_CHARS = 64 * 1024
+export const SAVE_CHUNK_CHARS = 384 * 1024
 export const DIRECT_SAVE_CHARS = 256 * 1024
 export const MAX_SAVE_CHARS = 16 * 1024 * 1024
 const TTL_MS = 60_000

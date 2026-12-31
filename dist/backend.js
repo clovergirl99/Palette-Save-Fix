@@ -1,5 +1,5 @@
 // src/project/save-transfer.ts
-var SAVE_CHUNK_CHARS = 64 * 1024;
+var SAVE_CHUNK_CHARS = 384 * 1024;
 var DIRECT_SAVE_CHARS = 256 * 1024;
 var MAX_SAVE_CHARS = 16 * 1024 * 1024;
 var TTL_MS = 6e4;
@@ -86,15 +86,15 @@ async function loadDurableState(files, userId) {
   return null;
 }
 async function saveDurableState(files, userId, state) {
-  const raw = JSON.stringify(state, null, 2);
+  const raw = JSON.stringify(state);
   parse(raw);
   const stage = async (path, text) => {
     await files.write(path, text, userId);
     if (await files.read(path, userId) !== text) throw new Error("Palette save verification failed; previous projects were preserved");
   };
-  await stage(NEXT_PATH, raw);
   if (await files.exists(STATE_PATH, userId)) {
     const previous = await files.read(STATE_PATH, userId);
+    if (previous === raw) return;
     let valid = false;
     try {
       parse(previous);
@@ -106,6 +106,7 @@ async function saveDurableState(files, userId, state) {
       await files.move(PREVIOUS_NEXT_PATH, PREVIOUS_PATH, userId);
     }
   }
+  await stage(NEXT_PATH, raw);
   await files.move(NEXT_PATH, STATE_PATH, userId);
 }
 

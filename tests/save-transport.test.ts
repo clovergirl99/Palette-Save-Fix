@@ -48,7 +48,7 @@ describe('large Palette save compatibility', () => {
       const restored = await p.load() as typeof state
       expect(restored.projects[0].customCss === state.projects[0].customCss).toBe(true)
       expect(maxMessage).toBeLessThan(1024 * 1024)
-      expect(sent).toBeGreaterThan(70)
+      expect(sent).toBe(Math.ceil(JSON.stringify(state).length / SAVE_CHUNK_CHARS) + 3)
     } finally { await p.destroy(); assembler.destroy() }
   })
 
@@ -131,3 +131,32 @@ describe('verified file replacement', () => {
     await expect(loadDurableState(m.files, 'user')).rejects.toThrow('Permission denied')
   })
 })
+
+test('a dropped chunk acknowledgement retries with a fresh transfer and saves once', async () => {
+  const assembler = new SaveTransfers()
+  const ids = new Set<unknown>()
+  let receive: (message: unknown) => void = () => {}
+  let dropped = false, writes = 0
+  const ctx = {
+    onBackendMessage(fn: typeof receive) { receive = fn; return () => {} },
+    sendToBackend(payload: Record<string, unknown>) {
+      if (payload.type === 'theme_studio:save_state_begin') ids.add(payload.transferId)
+      void assembler.handle('user', payload, async () => { writes++ }).then(() => {
+        if (payload.type === 'theme_studio:save_state_chunk' && !dropped) {
+          dropped = true
+          return
+        }
+        receive({ type: 'theme_studio:state_saved', requestId: payload.requestId })
+      })
+    },
+  } as unknown as SpindleFrontendContext
+  const p = new ProjectPersistence(ctx)
+  try {
+    const state = createInitialState()
+    state.projects[0].customCss = 'x'.repeat(SAVE_CHUNK_CHARS + 1)
+    p.scheduleSave(state)
+    await p.flush()
+    expect(ids.size).toBe(2)
+    expect(writes).toBe(1)
+  } finally { assembler.destroy(); await p.destroy() }
+}, 15000)
